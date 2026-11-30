@@ -17,3 +17,9 @@ Thumbs.db
 # Big files we do NOT upload
 diabetic_data.csv
 *.pkl
+
+# Lab 13: the small fitted model the API needs (contains no patient rows)
+!backend/model/best_model.pkl
+
+# Other environment files
+.env.*

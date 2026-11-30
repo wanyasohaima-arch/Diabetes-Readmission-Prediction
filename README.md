@@ -48,6 +48,54 @@ Download it and place diabetic_data.csv in the project folder.
 4. Run:
    python train_all_models.py
 
+## Web App, Docker and CI
+Research and teaching use only. Not for clinical use.
+
+- frontend/: Angular form (http://localhost:4200)
+- backend/: Flask API (http://localhost:5000) that loads the saved Hist Gradient Boosting model
+- compose.yaml: builds and runs both services
+
+The browser sends the form as JSON to POST /api/predict, and the API returns a score.
+Other routes: GET /api/health and GET /api/model-info.
+
+### Run with Docker
+```
+docker compose up --build -d
+docker compose ps
+docker compose down
+```
+
+### Run locally
+Backend (Python 3.11 or 3.12):
+```
+python -m venv backend/venv
+backend\venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+backend\venv\Scripts\python.exe backend/app.py
+```
+Frontend (Node 26):
+```
+cd frontend
+npm ci
+npm start
+```
+
+### Tests
+```
+backend\venv\Scripts\python.exe -m unittest discover -s backend/tests -v
+cd frontend
+npm test -- --watch=false
+```
+
+### Model file
+backend/model/ has the fitted model and summary values, but no patient rows.
+After retraining, run `python backend/prepare_model.py` to update it. This needs diabetic_data.csv.
+
+### CI
+- python-test.yml: runs the original unit tests
+- docker-ci.yml: tests the API and frontend, builds both images, starts them and makes one test prediction
+
+A passing build shows that the images build and start. It does not show that the model is accurate.
+
 ## Results
 The data is imbalanced: only about 11% of patients are readmitted within 30 days.
 - 11 of 12 models reach about 88.8% accuracy on the 20% test set.

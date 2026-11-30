@@ -1,0 +1,78 @@
+<main class="container">
+  <h1>Diabetes 30-Day Readmission</h1>
+  <p class="notice">Research and teaching prototype. Not for clinical use. Do not enter real patient data.</p>
+
+  @if (message()) {
+    <p class="error" role="alert">{{ message() }}</p>
+  }
+
+  @if (info(); as model) {
+    <form (ngSubmit)="predict()" novalidate>
+      @for (group of groups(); track group.title) {
+        <details [open]="group.open">
+          <summary>{{ group.title }} ({{ group.fields.length }})</summary>
+          <div class="grid">
+            @for (field of group.fields; track field.name) {
+              <div class="field">
+                <label [attr.for]="field.name">{{ label(field.name) }}</label>
+                @if (field.type === 'number') {
+                  <input
+                    type="number"
+                    step="1"
+                    [id]="field.name"
+                    [name]="field.name"
+                    [attr.min]="field.min"
+                    [attr.max]="field.max"
+                    [(ngModel)]="values[field.name]"
+                  />
+                  <small>{{ field.min }} to {{ field.max }}</small>
+                } @else {
+                  <select [id]="field.name" [name]="field.name" [(ngModel)]="values[field.name]">
+                    @if (field.nullable) {
+                      <option [ngValue]="null">Not tested</option>
+                    }
+                    @for (option of field.options; track option) {
+                      <option [ngValue]="option">{{ option }}</option>
+                    }
+                  </select>
+                }
+                @if (fieldErrors()[field.name]; as fieldError) {
+                  <small class="error">{{ fieldError }}</small>
+                }
+              </div>
+            }
+          </div>
+        </details>
+      }
+      <button type="submit" [disabled]="loading()">
+        {{ loading() ? 'Calculating...' : 'Estimate readmission risk' }}
+      </button>
+    </form>
+
+    @if (result(); as r) {
+      <section class="result" aria-live="polite">
+        <h2>Response from Flask</h2>
+        <p class="score">{{ r.probability | percent: '1.1-1' }}</p>
+        <p>
+          Model score for readmission within 30 days. In the dataset,
+          {{ r.base_rate | percent: '1.1-1' }} of hospital stays were followed by readmission within
+          30 days.
+        </p>
+        <p>
+          The score is {{ r.above_threshold ? 'at or above' : 'below' }} the
+          {{ r.threshold | percent: '1.0-0' }} cut-off used in the evaluation.
+        </p>
+        <p class="notice">
+          A score below the cut-off does not mean low risk. At this cut-off, the model found only
+          {{ model.test_metrics.recall | percent: '1.1-1' }} of the readmissions in the test set
+          (ROC-AUC {{ model.test_metrics.roc_auc | number: '1.2-2' }}).
+        </p>
+        <p><small>Model: {{ r.model }}</small></p>
+      </section>
+    }
+  } @else if (message()) {
+    <button type="button" (click)="loadModelInfo()">Try again</button>
+  } @else {
+    <p>Loading model details...</p>
+  }
+</main>
