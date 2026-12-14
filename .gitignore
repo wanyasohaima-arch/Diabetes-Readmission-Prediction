@@ -7,19 +7,32 @@ __pycache__/
 venv/
 env/
 
-# Secrets
+# Secrets and local settings (the template .env.example is committed)
 .env
+.env.*
+!.env.example
+
+# SSH keys and cloud credentials
+*.pem
+*.key
 
 # Editor and system files
 .vscode/
 Thumbs.db
 
-# Big files we do NOT upload
-diabetic_data.csv
+# Trained model files are large; only the small one the ML service needs is kept
 *.pkl
+!ml-service/model/best_model.pkl
 
-# Lab 13: the small fitted model the API needs (contains no patient rows)
-!backend/model/best_model.pkl
+# PHP and Node dependencies
+backend-php/vendor/
+node_modules/
 
-# Other environment files
-.env.*
+# Ansible
+*.retry
+
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.synctex.gz

@@ -1,0 +1,75 @@
+<a routerLink="/records">&larr; All patient records</a>
+
+@if (message() && !record()) {
+  <p class="error" role="alert">{{ message() }}</p>
+}
+
+@if (record(); as r) {
+  <h1>{{ r.label }}</h1>
+  <div class="card summary">
+    <div><span class="muted">Age</span> {{ r.summary.age }}</div>
+    <div><span class="muted">Gender</span> {{ r.summary.gender }}</div>
+    <div><span class="muted">Primary diagnosis</span> {{ r.summary.primary_diagnosis_group }}</div>
+    <div><span class="muted">Days in hospital</span> {{ r.summary.time_in_hospital }}</div>
+    <div><span class="muted">Actual outcome</span> {{ r.summary.actual_outcome }}</div>
+  </div>
+
+  @if (info(); as model) {
+    <form (ngSubmit)="predict()" novalidate>
+      <p class="muted">The form shows this patient's recorded values. You can change them before estimating the risk.</p>
+      @for (group of groups(); track group.title) {
+        <details class="card" [open]="group.open">
+          <summary>{{ group.title }} ({{ group.fields.length }})</summary>
+          <div class="grid">
+            @for (field of group.fields; track field.name) {
+              <div class="field">
+                <label [attr.for]="field.name">{{ label(field.name) }}</label>
+                @if (field.type === 'number') {
+                  <input type="number" step="1" [id]="field.name" [name]="field.name"
+                         [attr.min]="field.min" [attr.max]="field.max" [(ngModel)]="values[field.name]" />
+                } @else {
+                  <select [id]="field.name" [name]="field.name" [(ngModel)]="values[field.name]">
+                    @if (field.nullable) {
+                      <option [ngValue]="null">Not tested</option>
+                    }
+                    @for (option of field.options; track option) {
+                      <option [ngValue]="option">{{ option }}</option>
+                    }
+                  </select>
+                }
+                @if (fieldErrors()[field.name]; as fieldError) {
+                  <small class="error">{{ fieldError }}</small>
+                }
+              </div>
+            }
+          </div>
+        </details>
+      }
+      @if (message()) {
+        <p class="error" role="alert">{{ message() }}</p>
+      }
+      <button class="primary" type="submit" [disabled]="busy()">
+        {{ busy() ? 'Calculating...' : 'Estimate readmission risk' }}
+      </button>
+    </form>
+
+    @if (result(); as p) {
+      <section class="card result" aria-live="polite">
+        <h2>Result from the research model</h2>
+        <p class="score">{{ p.probability | percent: '1.1-1' }}</p>
+        <p>
+          Estimated risk of readmission within 30 days. In the dataset, {{ model.base_rate | percent: '1.1-1' }}
+          of hospital stays were followed by readmission within 30 days.
+        </p>
+        <p class="notice-inline">
+          A low score does not mean low risk. At the 50% cut-off the model found only
+          {{ model.test_metrics.recall | percent: '1.1-1' }} of readmissions in testing
+          (ROC-AUC {{ model.test_metrics.roc_auc | number: '1.2-2' }}).
+        </p>
+        <p class="muted">Saved to <a routerLink="/history">My predictions</a> as #{{ p.id }}. Model: {{ p.model }}</p>
+      </section>
+    }
+  } @else if (!message()) {
+    <p>Loading model details...</p>
+  }
+}

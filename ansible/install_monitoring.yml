@@ -1,0 +1,49 @@
+# Install and verify the net-tools diagnostic package (netstat) in every running
+# application container, in one run. Idempotent: a second run reports no changes.
+#
+#   ansible-galaxy collection install -r ansible/requirements.yml
+#   ansible-playbook -i ansible/inventory.ini ansible/install_monitoring.yml
+#
+# The containers use different base images (Alpine and Debian) and some have no
+# Python, so the tasks use the raw module with explicit change detection.
+- name: Install and verify monitoring tools in all application containers
+  hosts: app_containers
+  gather_facts: false
+  vars:
+    monitoring_package: net-tools
+
+  tasks:
+    - name: Install {{ monitoring_package }} if it is missing
+      ansible.builtin.raw: |
+        set -e
+        if command -v apk >/dev/null 2>&1; then
+          if apk info -e {{ monitoring_package }} >/dev/null 2>&1; then echo "STATUS=ok"; exit 0; fi
+          apk add --no-cache {{ monitoring_package }} >/dev/null
+        elif command -v apt-get >/dev/null 2>&1; then
+          if dpkg -s {{ monitoring_package }} >/dev/null 2>&1; then echo "STATUS=ok"; exit 0; fi
+          apt-get update -qq >/dev/null
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends {{ monitoring_package }} >/dev/null
+          rm -rf /var/lib/apt/lists/*
+        else
+          echo "STATUS=unsupported"; exit 1
+        fi
+        echo "STATUS=changed"
+      register: install_result
+      changed_when: "'STATUS=changed' in install_result.stdout"
+
+    - name: Verify that netstat from {{ monitoring_package }} works
+      ansible.builtin.raw: netstat --version 2>&1 | head -n 1
+      register: verify_result
+      changed_when: false
+      failed_when: "'net-tools' not in verify_result.stdout"
+
+    - name: Show listening ports inside the container
+      ansible.builtin.raw: netstat -tln 2>/dev/null | tail -n +3
+      register: ports_result
+      changed_when: false
+
+    - name: Report result
+      ansible.builtin.debug:
+        msg:
+          - "{{ inventory_hostname }}: {{ verify_result.stdout | trim }}"
+          - "Listening: {{ ports_result.stdout_lines | map('trim') | list }}"

@@ -1,0 +1,107 @@
+Unable to find image 'python:3.12-alpine' locally
+3.12-alpine: Pulling from library/python
+07dc6d8c2232: Pulling fs layer
+bdcb1ad7561a: Pulling fs layer
+523f0a6ad4f4: Pulling fs layer
+69b68ea8fdc9: Download complete
+603f8446fa39: Download complete
+07dc6d8c2232: Download complete
+523f0a6ad4f4: Download complete
+523f0a6ad4f4: Pull complete
+bdcb1ad7561a: Download complete
+bdcb1ad7561a: Pull complete
+07dc6d8c2232: Pull complete
+Digest: sha256:bc21b0346f531d55bcf3759f1f03df668fa0f0ba6bb1f5fa50f395f9dd680ea7
+Status: Downloaded newer image for python:3.12-alpine
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: pip install --upgrade pip
+ansible [core 2.21.7]
+===== RUN 1
+
+PLAY [Install and verify monitoring tools in all application containers] *******
+
+TASK [Install net-tools if it is missing] **************************************
+changed: [drp-frontend]
+changed: [drp-backend-php]
+changed: [drp-ml-service]
+
+TASK [Verify that netstat from net-tools works] ********************************
+ok: [drp-backend-php]
+ok: [drp-frontend]
+ok: [drp-ml-service]
+
+TASK [Show listening ports inside the container] *******************************
+ok: [drp-backend-php]
+ok: [drp-frontend]
+ok: [drp-ml-service]
+
+TASK [Report result] ***********************************************************
+ok: [drp-frontend] => {
+    "msg": [
+        "drp-frontend: net-tools 2.10",
+        "Listening: ['tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN', 'tcp        0      0 127.0.0.11:36751        0.0.0.0:*               LISTEN']"
+    ]
+}
+ok: [drp-backend-php] => {
+    "msg": [
+        "drp-backend-php: net-tools 2.10",
+        "Listening: ['tcp        0      0 127.0.0.11:45771        0.0.0.0:*               LISTEN', 'tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN', 'tcp        0      0 127.0.0.1:9000          0.0.0.0:*               LISTEN']"
+    ]
+}
+ok: [drp-ml-service] => {
+    "msg": [
+        "drp-ml-service: net-tools 2.10",
+        "Listening: ['tcp        0      0 127.0.0.11:33579        0.0.0.0:*               LISTEN', 'tcp        0      0 0.0.0.0:5000            0.0.0.0:*               LISTEN']"
+    ]
+}
+
+PLAY RECAP *********************************************************************
+drp-backend-php            : ok=4    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+drp-frontend               : ok=4    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+drp-ml-service             : ok=4    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+===== RUN 2 (idempotency check)
+
+PLAY [Install and verify monitoring tools in all application containers] *******
+
+TASK [Install net-tools if it is missing] **************************************
+ok: [drp-frontend]
+ok: [drp-backend-php]
+ok: [drp-ml-service]
+
+TASK [Verify that netstat from net-tools works] ********************************
+ok: [drp-frontend]
+ok: [drp-backend-php]
+ok: [drp-ml-service]
+
+TASK [Show listening ports inside the container] *******************************
+ok: [drp-frontend]
+ok: [drp-backend-php]
+ok: [drp-ml-service]
+
+TASK [Report result] ***********************************************************
+ok: [drp-frontend] => {
+    "msg": [
+        "drp-frontend: net-tools 2.10",
+        "Listening: ['tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN', 'tcp        0      0 127.0.0.11:36751        0.0.0.0:*               LISTEN']"
+    ]
+}
+ok: [drp-backend-php] => {
+    "msg": [
+        "drp-backend-php: net-tools 2.10",
+        "Listening: ['tcp        0      0 127.0.0.11:45771        0.0.0.0:*               LISTEN', 'tcp        0      0 0.0.0.0:80              0.0.0.0:*               LISTEN', 'tcp        0      0 127.0.0.1:9000          0.0.0.0:*               LISTEN']"
+    ]
+}
+ok: [drp-ml-service] => {
+    "msg": [
+        "drp-ml-service: net-tools 2.10",
+        "Listening: ['tcp        0      0 127.0.0.11:33579        0.0.0.0:*               LISTEN', 'tcp        0      0 0.0.0.0:5000            0.0.0.0:*               LISTEN']"
+    ]
+}
+
+PLAY RECAP *********************************************************************
+drp-backend-php            : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+drp-frontend               : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+drp-ml-service             : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

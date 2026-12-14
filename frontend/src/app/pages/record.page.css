@@ -1,0 +1,38 @@
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+.summary .muted {
+  display: block;
+  font-size: 0.85rem;
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.9rem;
+  margin-top: 0.9rem;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.result {
+  margin-top: 1.25rem;
+}
+.score {
+  margin: 0;
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: #1f5f99;
+}
+.notice-inline {
+  padding: 0.6rem 1rem;
+  border-left: 4px solid #b7791f;
+  background: #fff8e6;
+}

@@ -63,6 +63,20 @@ final class ApiTest extends ApiTestCase
         self::assertSame(200, $this->call('GET', '/api/predictions/' . $id, null, $token)->status);
     }
 
+    public function testEditedValuesForARecordAreUsedAndLinkedToTheRecord(): void
+    {
+        $token = $this->registerUser();
+        $features = ['time_in_hospital' => 5, 'A1Cresult' => null];
+
+        $created = $this->call('POST', '/api/predictions', ['record_id' => 4, 'features' => $features], $token);
+
+        self::assertSame(201, $created->status);
+        self::assertSame(4, $created->data['prediction']['record_id'] ?? null);
+        self::assertSame($features, $this->ml->received[0]);
+        self::assertSame(422, $this->call('POST', '/api/predictions', ['features' => [1, 2]], $token)->status);
+        self::assertSame(422, $this->call('POST', '/api/predictions', [], $token)->status);
+    }
+
     public function testUsersCannotSeeEachOthersPredictions(): void
     {
         $first = $this->registerUser('first@example.com');

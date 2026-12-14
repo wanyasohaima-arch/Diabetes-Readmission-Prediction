@@ -21,8 +21,9 @@ final class PredictionService
     }
 
     /**
-     * Predict for a catalog record ({"record_id": 3}) or for submitted features
-     * ({"features": {...}}), and save the result.
+     * Predict for a catalog record ({"record_id": 3}), for submitted features
+     * ({"features": {...}}), or for a record with edited values (both), and
+     * save the result.
      *
      * @param array<string, mixed> $input
      * @return array<string, mixed>
@@ -30,6 +31,7 @@ final class PredictionService
     public function create(int $userId, array $input): array
     {
         $recordId = null;
+        $features = null;
         if (isset($input['record_id'])) {
             if (!is_int($input['record_id'])) {
                 throw new ApiException(422, 'record_id must be a whole number.', ['record_id' => 'Must be a whole number.']);
@@ -37,9 +39,14 @@ final class PredictionService
             $record = $this->records->find($input['record_id']);
             $recordId = (int) $record['id'];
             $features = is_array($record['features']) ? $record['features'] : [];
-        } elseif (isset($input['features']) && is_array($input['features'])) {
+        }
+        if (isset($input['features'])) {
+            if (!is_array($input['features']) || array_is_list($input['features'])) {
+                throw new ApiException(422, 'features must be an object.', ['features' => 'Must be an object.']);
+            }
             $features = $input['features'];
-        } else {
+        }
+        if ($features === null) {
             throw new ApiException(422, 'Send a record_id or a features object.');
         }
 

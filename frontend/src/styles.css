@@ -1,1 +1,53 @@
-/* You can add global styles to this file, and also import other style files */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #1c2733;
+  background: #f6f8fb;
+}
+h1 {
+  margin: 0.5rem 0 1rem;
+}
+.card {
+  background: #fff;
+  border: 1px solid #cfd8e3;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+.error {
+  color: #b42318;
+}
+.muted {
+  color: #5b6b7c;
+}
+button.primary {
+  padding: 0.6rem 1.1rem;
+  border: 0;
+  border-radius: 6px;
+  background: #1f5f99;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+button.primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+input,
+select {
+  padding: 0.45rem;
+  border: 1px solid #8796a8;
+  border-radius: 4px;
+  font: inherit;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+th,
+td {
+  text-align: left;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid #e2e8f0;
+}

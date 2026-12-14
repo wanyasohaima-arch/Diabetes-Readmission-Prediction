@@ -1,21 +1,64 @@
+# Diabetes readmission research platform: Angular UI -> PHP API -> Python ML service.
+# Start everything with:  docker compose up -d --build
+# Settings come from .env (copy .env.example to .env first).
+name: diabetes-readmission
+
 services:
-  backend:
-    build: ./backend
-    container_name: diabetes-backend
-    ports:
-      - "5000:5000"
+  ml-service:
+    build: ./ml-service
+    image: ${IMAGE_PREFIX:-diabetes-readmission}/ml-service:${IMAGE_TAG:-v1.0.0}
+    container_name: drp-ml-service
+    restart: unless-stopped
+    networks: [drp-net]
+    # Not published to the host: only backend-php can reach it, over drp-net.
+    expose: ["5000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=4)"]
       interval: 10s
       timeout: 5s
       retries: 12
-      start_period: 10s
+      start_period: 15s
+
+  backend-php:
+    build:
+      context: ./backend-php
+      target: runtime
+    image: ${IMAGE_PREFIX:-diabetes-readmission}/backend-php:${IMAGE_TAG:-v1.0.0}
+    container_name: drp-backend-php
+    restart: unless-stopped
+    networks: [drp-net]
+    ports:
+      - "${API_PORT:-8080}:80"
+    environment:
+      DB_PATH: ${DB_PATH:-/var/lib/app/app.sqlite}
+      ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:5000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200}
+      TOKEN_TTL_HOURS: ${TOKEN_TTL_HOURS:-8}
+    volumes:
+      - php-data:/var/lib/app
+    depends_on:
+      ml-service:
+        condition: service_healthy
 
   frontend:
     build: ./frontend
-    container_name: diabetes-frontend
+    image: ${IMAGE_PREFIX:-diabetes-readmission}/frontend:${IMAGE_TAG:-v1.0.0}
+    container_name: drp-frontend
+    restart: unless-stopped
+    networks: [drp-net]
     ports:
-      - "4200:4200"
+      - "${FRONTEND_PORT:-4200}:80"
+    environment:
+      API_BASE_URL: ${API_BASE_URL:-http://localhost:8080}
     depends_on:
-      backend:
+      backend-php:
         condition: service_healthy
+
+networks:
+  drp-net:
+    name: drp-network
+    driver: bridge
+
+volumes:
+  php-data:
+    name: drp-php-data

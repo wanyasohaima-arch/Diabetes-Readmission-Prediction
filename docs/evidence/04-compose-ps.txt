@@ -1,0 +1,5 @@
+$ docker compose ps
+NAME              IMAGE                                     COMMAND                  SERVICE       CREATED         STATUS                   PORTS
+drp-backend-php   diabetes-readmission/backend-php:v1.0.0   "/usr/local/bin/app-…"   backend-php   5 minutes ago   Up 5 minutes (healthy)   0.0.0.0:8080->80/tcp, [::]:8080->80/tcp
+drp-frontend      diabetes-readmission/frontend:v1.0.0      "/docker-entrypoint.…"   frontend      5 minutes ago   Up 5 minutes (healthy)   0.0.0.0:4200->80/tcp, [::]:4200->80/tcp
+drp-ml-service    diabetes-readmission/ml-service:v1.0.0    "gunicorn --bind 0.0…"   ml-service    5 minutes ago   Up 5 minutes (healthy)   5000/tcp
