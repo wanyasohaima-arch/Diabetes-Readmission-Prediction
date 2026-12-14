@@ -5,7 +5,10 @@ name: diabetes-readmission
 
 services:
   ml-service:
-    build: ./ml-service
+    build:
+      context: ./ml-service
+      labels:
+        org.opencontainers.image.source: ${IMAGE_SOURCE:-https://github.com/wanyasohaima-arch/Diabetes-Readmission-Prediction}
     image: ${IMAGE_PREFIX:-diabetes-readmission}/ml-service:${IMAGE_TAG:-v1.0.0}
     container_name: drp-ml-service
     restart: unless-stopped
@@ -23,6 +26,8 @@ services:
     build:
       context: ./backend-php
       target: runtime
+      labels:
+        org.opencontainers.image.source: ${IMAGE_SOURCE:-https://github.com/wanyasohaima-arch/Diabetes-Readmission-Prediction}
     image: ${IMAGE_PREFIX:-diabetes-readmission}/backend-php:${IMAGE_TAG:-v1.0.0}
     container_name: drp-backend-php
     restart: unless-stopped
@@ -41,7 +46,10 @@ services:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      labels:
+        org.opencontainers.image.source: ${IMAGE_SOURCE:-https://github.com/wanyasohaima-arch/Diabetes-Readmission-Prediction}
     image: ${IMAGE_PREFIX:-diabetes-readmission}/frontend:${IMAGE_TAG:-v1.0.0}
     container_name: drp-frontend
     restart: unless-stopped

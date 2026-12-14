@@ -78,9 +78,10 @@ jobs:
 
       - name: Build, tag and push images
         run: |
-          PREFIX="ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/diabetes-readmission"
+          # Images are named after the repository and labelled with its URL, which links them to it.
+          PREFIX="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
           cp .env.example .env
-          IMAGE_PREFIX="$PREFIX" docker compose build
+          IMAGE_PREFIX="$PREFIX" IMAGE_SOURCE="https://github.com/${{ github.repository }}" docker compose build
           for svc in ml-service backend-php frontend; do
             docker tag "$PREFIX/$svc:$IMAGE_TAG" "$PREFIX/$svc:latest"
             docker push "$PREFIX/$svc:$IMAGE_TAG"

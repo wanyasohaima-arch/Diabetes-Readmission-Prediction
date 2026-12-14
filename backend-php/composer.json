@@ -2,6 +2,7 @@
     "name": "wanyasohaima/diabetes-readmission-api",
     "description": "PHP REST API for the diabetes 30-day readmission research platform: accounts, patient record catalog and predictions from the ML service.",
     "type": "project",
+    "license": "proprietary",
     "require": {
         "php": ">=8.4",
         "ext-json": "*",
