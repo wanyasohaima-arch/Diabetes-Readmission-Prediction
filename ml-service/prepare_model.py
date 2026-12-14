@@ -3,7 +3,7 @@
 Nothing is retrained here. Run it on a computer that has diabetic_data.csv
 and outputs_all/best_model.pkl:
 
-    python backend/prepare_model.py
+    python ml-service/prepare_model.py
 
 Only the fitted model and summary values are written to backend/model/.
 No patient rows are copied.
@@ -17,7 +17,7 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "outputs_all"
+SOURCE = ROOT / "research" / "outputs_all"
 TARGET = Path(__file__).resolve().parent / "model"
 
 
@@ -30,7 +30,7 @@ def main():
         row = next(r for r in csv.DictReader(f) if r["Model"] == best_name)
 
     # keep_default_na=False keeps the text "None" (test not done) as it is.
-    df = pd.read_csv(ROOT / "diabetic_data.csv", keep_default_na=False, low_memory=False)
+    df = pd.read_csv(ROOT / "dataset" / "diabetic_data.csv", keep_default_na=False, low_memory=False)
     df = df[df["gender"] != "Unknown/Invalid"]
     df["race"] = df["race"].replace("?", "Unknown")
 

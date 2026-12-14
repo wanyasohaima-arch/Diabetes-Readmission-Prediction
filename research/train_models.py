@@ -5,6 +5,8 @@ compare metrics, plot confusion matrices, save trained models as .pkl
 """
 
 import os
+# Run from this folder so the relative paths below work from anywhere.
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 import pandas as pd
 import numpy as np
 import joblib
@@ -31,7 +33,7 @@ RANDOM_STATE = 42
 # ---------------------------------------------------------------
 # STEP 1: LOAD DATA
 # ---------------------------------------------------------------
-df = pd.read_csv("diabetic_data.csv")
+df = pd.read_csv("../dataset/diabetic_data.csv")
 print("Original shape:", df.shape)
 
 # ---------------------------------------------------------------

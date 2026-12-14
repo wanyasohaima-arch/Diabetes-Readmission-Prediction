@@ -64,12 +64,6 @@ class TestApi(unittest.TestCase):
         r = self.client.post("/api/predict", data="hello")
         self.assertEqual(r.status_code, 400)
 
-    def test_cors_allows_only_the_frontend(self):
-        ok = self.client.get("/api/health", headers={"Origin": "http://localhost:4200"})
-        other = self.client.get("/api/health", headers={"Origin": "http://example.com"})
-        self.assertEqual(ok.headers.get("Access-Control-Allow-Origin"), "http://localhost:4200")
-        self.assertIsNone(other.headers.get("Access-Control-Allow-Origin"))
-
 
 if __name__ == "__main__":
     unittest.main()

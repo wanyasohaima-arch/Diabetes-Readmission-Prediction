@@ -1,15 +1,19 @@
-"""Flask API for the diabetes 30-day readmission model (research use only)."""
+"""Internal ML inference service for the diabetes 30-day readmission model.
+
+Only the PHP backend calls this service, over the private Docker network.
+It is not published to the host, so it needs no CORS. Research use only.
+"""
 
 import json
+import os
 from pathlib import Path
 
 import joblib
 import numpy as np
 import pandas as pd
 from flask import Flask, jsonify, request
-from flask_cors import CORS
 
-MODEL_DIR = Path(__file__).resolve().parent / "model"
+MODEL_DIR = Path(os.environ.get("MODEL_DIR", Path(__file__).resolve().parent / "model"))
 THRESHOLD = 0.5  # the same cut-off predict() used in the evaluation
 
 info = json.loads((MODEL_DIR / "model_info.json").read_text(encoding="utf-8"))
@@ -17,9 +21,6 @@ model = joblib.load(MODEL_DIR / "best_model.pkl")
 FIELDS = info["fields"]
 
 app = Flask(__name__)
-
-# Allow the Angular origin to call this API
-CORS(app, origins=["http://localhost:4200"])
 
 
 def validate(data):

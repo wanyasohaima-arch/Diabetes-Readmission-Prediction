@@ -5,6 +5,8 @@ Saves every model as .pkl, plus a comparison table and confusion matrices.
 """
 
 import os
+# Run from this folder so the relative paths below work from anywhere.
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 import time
 import json
 import joblib
@@ -50,7 +52,7 @@ CW = "balanced" if BALANCE_CLASSES else None
 # ---------------------------------------------------------------
 # STEP 1: LOAD + CLEAN (same as before)
 # ---------------------------------------------------------------
-df = pd.read_csv("diabetic_data.csv")
+df = pd.read_csv("../dataset/diabetic_data.csv")
 print("Original shape:", df.shape)
 
 df = df.replace("?", np.nan)
