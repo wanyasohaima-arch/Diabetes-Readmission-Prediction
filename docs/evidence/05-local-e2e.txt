@@ -1,0 +1,15 @@
+$ python -m unittest e2e/test_e2e.py -v
+test_01_health_reports_all_services (e2e.test_e2e.EndToEndTest.test_01_health_reports_all_services) ... ok
+test_02_cors_allows_the_frontend_origin (e2e.test_e2e.EndToEndTest.test_02_cors_allows_the_frontend_origin) ... ok
+test_03_protected_routes_need_login (e2e.test_e2e.EndToEndTest.test_03_protected_routes_need_login) ... ok
+test_04_register_login_and_profile (e2e.test_e2e.EndToEndTest.test_04_register_login_and_profile) ... ok
+test_05_record_catalog_and_details (e2e.test_e2e.EndToEndTest.test_05_record_catalog_and_details) ... ok
+test_06_research_prediction_is_saved (e2e.test_e2e.EndToEndTest.test_06_research_prediction_is_saved) ... ok
+test_07_more_inpatient_visits_raise_the_risk (e2e.test_e2e.EndToEndTest.test_07_more_inpatient_visits_raise_the_risk) ... ok
+test_08_invalid_values_are_rejected (e2e.test_e2e.EndToEndTest.test_08_invalid_values_are_rejected) ... ok
+test_09_frontend_is_served_with_its_settings (e2e.test_e2e.EndToEndTest.test_09_frontend_is_served_with_its_settings) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 3.151s
+
+OK

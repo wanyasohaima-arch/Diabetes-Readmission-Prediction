@@ -146,7 +146,22 @@ fails the frontend pipeline, and the reverse. In the integration pipeline, `pack
 
 **Branches:** `main` (released), `develop` (integration), `feature/*` (work in progress).
 
-_CI screenshots are added in [docs/evidence/](docs/evidence/)._
+### Evidence
+
+| Backend CI (PHP) | Frontend CI (Angular) |
+|---|---|
+| ![Backend CI passed](docs/evidence/07-ci-backend.jpg) | ![Frontend CI passed](docs/evidence/08-ci-frontend.jpg) |
+
+**Integration & E2E quality gate:** E2E tests, then packaging, then deployment.
+
+![Integration and E2E pipeline passed](docs/evidence/09-ci-integration-e2e.jpg)
+
+**Local run:** [docker compose ps](docs/evidence/04-compose-ps.txt) (three healthy containers) and
+[E2E results](docs/evidence/05-local-e2e.txt) (9/9 passed).
+
+| Patient records | Prediction from the research model | Prediction history |
+|---|---|---|
+| ![Records](docs/evidence/01-local-records.jpg) | ![Prediction](docs/evidence/02-local-prediction.jpg) | ![History](docs/evidence/03-local-history.jpg) |
 
 ## 5. AWS EC2 and Ansible
 
