@@ -105,8 +105,8 @@ Open <http://localhost:4200>, create an account, open a patient record and click
 All runtime settings are in [.env.example](.env.example): image prefix and version tag,
 ports, `API_BASE_URL` (where the browser reaches the API), `CORS_ALLOWED_ORIGINS`,
 `DB_PATH`, `ML_SERVICE_URL` and `TOKEN_TTL_HOURS`. Images are tagged
-`diabetes-readmission/<service>:v1.0.0`; the integration pipeline also publishes them to
-GitHub Container Registry as `:v1.0.0` and `:latest`.
+`diabetes-readmission/<service>:v1.0.0`; after the E2E gate passes, the integration pipeline
+also tags them `:latest` and stores them as a build artifact, which the deploy job loads on EC2.
 
 ### Without Docker (development)
 
@@ -138,10 +138,10 @@ python -m unittest e2e/test_e2e.py -v                                 # E2E, wit
 |---|---|---|
 | [backend-ci.yml](.github/workflows/backend-ci.yml) | `backend-php/**` changes | PHP 8.4, `composer install`, `php -l`, PHPStan level 6, PHPUnit, packaged build artifact |
 | [frontend-ci.yml](.github/workflows/frontend-ci.yml) | `frontend/**` changes | Node 26, `npm ci`, ESLint, TypeScript check, Vitest, production build artifact |
-| [integration-e2e.yml](.github/workflows/integration-e2e.yml) | every push / PR to `main` and `develop` | ML tests, `docker compose up --build --wait`, E2E tests, then (on `main`) publish images and deploy to EC2 |
+| [integration-e2e.yml](.github/workflows/integration-e2e.yml) | every push / PR to `main` and `develop` | ML tests, `docker compose up --build --wait`, E2E tests, then (on `main`) package the `v1.0.0`/`latest` images and deploy them to EC2 |
 
 The two component pipelines use path filters, so a backend failure never runs, passes or
-fails the frontend pipeline, and the reverse. In the integration pipeline, `publish` and
+fails the frontend pipeline, and the reverse. In the integration pipeline, `package` and
 `deploy` depend on `e2e` (`needs:`), so a failing E2E test blocks deployment.
 
 **Branches:** `main` (released), `develop` (integration), `feature/*` (work in progress).

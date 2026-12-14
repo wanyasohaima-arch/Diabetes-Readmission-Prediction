@@ -57,40 +57,40 @@ jobs:
         if: always()
         run: docker compose down -v
 
-  publish:
-    name: Publish images (v1.0.0 and latest)
+  package:
+    name: Package images (v1.0.0 and latest)
     needs: e2e
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build, tag and push images
+      - name: Build and tag images
         run: |
-          # Images are named after the repository and labelled with its URL, which links them to it.
-          PREFIX="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
           cp .env.example .env
-          IMAGE_PREFIX="$PREFIX" IMAGE_SOURCE="https://github.com/${{ github.repository }}" docker compose build
+          docker compose build
           for svc in ml-service backend-php frontend; do
-            docker tag "$PREFIX/$svc:$IMAGE_TAG" "$PREFIX/$svc:latest"
-            docker push "$PREFIX/$svc:$IMAGE_TAG"
-            docker push "$PREFIX/$svc:latest"
+            docker tag "diabetes-readmission/$svc:$IMAGE_TAG" "diabetes-readmission/$svc:latest"
           done
+          docker image ls "diabetes-readmission/*"
+
+      - name: Save images
+        run: |
+          docker save $(for svc in ml-service backend-php frontend; do
+            echo "diabetes-readmission/$svc:$IMAGE_TAG diabetes-readmission/$svc:latest"; done) | gzip -1 > images-$IMAGE_TAG.tar.gz
+          ls -lh images-$IMAGE_TAG.tar.gz
+
+      - name: Archive images
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-images-${{ env.IMAGE_TAG }}
+          path: images-${{ env.IMAGE_TAG }}.tar.gz
+          retention-days: 7
 
   deploy:
     name: Deploy to AWS EC2
-    needs: [e2e, publish]
+    needs: [e2e, package]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -106,16 +106,22 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Pull the new version and restart on EC2
+      - name: Download the tested images
         if: steps.check.outputs.ready == 'true'
-        uses: appleboy/ssh-action@v1.2.2
+        uses: actions/download-artifact@v4
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            cd ~/app
-            git fetch --quiet origin main && git reset --hard origin/main
-            docker compose pull
-            docker compose up -d --remove-orphans
-            docker compose ps
+          name: docker-images-${{ env.IMAGE_TAG }}
+
+      - name: Copy images to EC2 and restart the stack
+        if: steps.check.outputs.ready == 'true'
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          install -m 600 /dev/null key.pem
+          printf '%s\n' "$EC2_SSH_KEY" > key.pem
+          SSH="ssh -i key.pem -o StrictHostKeyChecking=accept-new $EC2_USER@$EC2_HOST"
+          gunzip -c images-$IMAGE_TAG.tar.gz | $SSH 'docker load'
+          $SSH "cd ~/app && git fetch --quiet origin main && git reset --hard origin/main && docker compose up -d --no-build --remove-orphans --wait && docker compose ps"
+          rm -f key.pem
