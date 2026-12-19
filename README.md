@@ -4,7 +4,7 @@ End-to-end, multi-technology research platform for the BSSE Semester VII DevOps 
 An **Angular** UI talks to a **PHP** REST API, which calls a **Python** machine-learning
 service. Everything runs in **Docker Compose**, is checked by **three GitHub Actions
 pipelines**, is configured with **Ansible**, and is described in an **IEEE LaTeX paper**.
-Deployment to **AWS EC2** is scripted but has not been run yet ([section 5](#5-aws-ec2-and-ansible)).
+It runs on **AWS EC2** at <http://3.27.58.235> ([section 5](#5-aws-ec2-and-ansible)).
 
 > Research and teaching prototype. Not for clinical use. Do not enter real patient data.
 
@@ -106,7 +106,7 @@ All runtime settings are in [.env.example](.env.example): image prefix and versi
 ports, `API_BASE_URL` (where the browser reaches the API), `CORS_ALLOWED_ORIGINS`,
 `DB_PATH`, `ML_SERVICE_URL` and `TOKEN_TTL_HOURS`. Images are tagged
 `diabetes-readmission/<service>:v1.0.0`; after the E2E gate passes, the integration pipeline
-also tags them `:latest` and stores them as a build artifact, which the deploy job loads on EC2.
+also tags them `:latest` and stores them as a build artifact, which the deploy job can load on EC2 once it is configured.
 
 ### Without Docker (development)
 
@@ -138,7 +138,7 @@ python -m unittest e2e/test_e2e.py -v                                 # E2E, wit
 |---|---|---|
 | [backend-ci.yml](.github/workflows/backend-ci.yml) | `backend-php/**` changes | PHP 8.4, `composer install`, `php -l`, PHPStan level 6, PHPUnit, packaged build artifact |
 | [frontend-ci.yml](.github/workflows/frontend-ci.yml) | `frontend/**` changes | Node 26, `npm ci`, ESLint, TypeScript check, Vitest, production build artifact |
-| [integration-e2e.yml](.github/workflows/integration-e2e.yml) | every push / PR to `main` and `develop` | ML tests, `docker compose up --build --wait`, E2E tests, then (on `main`) package the `v1.0.0`/`latest` images and deploy them to EC2 |
+| [integration-e2e.yml](.github/workflows/integration-e2e.yml) | every push / PR to `main` and `develop` | ML tests, `docker compose up --build --wait`, E2E tests, then (on `main`) package the `v1.0.0`/`latest` images; the EC2 deploy job skips itself until its secrets are set |
 
 The two component pipelines use path filters, so a backend failure never runs, passes or
 fails the frontend pipeline, and the reverse. In the integration pipeline, `package` and
@@ -152,7 +152,7 @@ fails the frontend pipeline, and the reverse. In the integration pipeline, `pack
 |---|---|
 | ![Backend CI passed](docs/evidence/07-ci-backend.jpg) | ![Frontend CI passed](docs/evidence/08-ci-frontend.jpg) |
 
-**Integration & E2E quality gate:** E2E tests, then packaging, then deployment.
+**Integration & E2E quality gate:** E2E tests, then packaging. The deploy job skipped itself (see section 5).
 
 ![Integration and E2E pipeline passed](docs/evidence/09-ci-integration-e2e.jpg)
 
@@ -165,40 +165,74 @@ fails the frontend pipeline, and the reverse. In the integration pipeline, `pack
 
 ## 5. AWS EC2 and Ansible
 
-### EC2: prepared, not deployed yet
+### EC2 deployment
 
-**The application is not running on EC2, so there is no live URL.** AWS account verification
-requires a payment card, which was not available. What is ready:
+**Live site: <http://3.27.58.235>** (API: <http://3.27.58.235:8080/api/health>), running since
+19 December 2026. The address changes if the server is stopped and started again.
 
-- [deploy/ec2-setup.sh](deploy/ec2-setup.sh) sets up an Ubuntu 24.04 server (Docker, Compose, Ansible,
-  swap, `.env`) and starts the stack. Only its syntax has been checked, not a run on EC2.
-- The `deploy` job in [integration-e2e.yml](.github/workflows/integration-e2e.yml) copies the tested images to
-  the server over SSH. **It shows green in the screenshot above because it skips itself** while the
-  `EC2_HOST` secret is not set.
+| | |
+|---|---|
+| Server | `t3.small` (2 vCPU, 2 GB RAM), 20 GB disk, Ubuntu 24.04, region `ap-southeast-2` (Sydney) |
+| Setup | [deploy/ec2-setup.sh](deploy/ec2-setup.sh), run as EC2 user data on first boot |
+| First start | about 3 min 12 s from boot to three healthy containers, including building the images |
+| E2E tests | 10 of 10 runs passed on the server through its public address ([results](docs/evidence/10-ec2-e2e.txt)) |
 
-Planned Security Group (inbound):
+![EC2 instance running](docs/evidence/12-ec2-instance.jpg)
+
+![Live site](docs/evidence/14-ec2-live-site.jpg)
+
+**Security Group** (inbound; the administrator's address is hidden in the screenshot):
 
 | Port | Purpose | Source |
 |---|---|---|
 | 22 | SSH | administrator's IP only |
-| 80, 443 | Web UI | anywhere |
+| 80 | Web UI | anywhere |
+| 443 | Reserved for HTTPS | anywhere |
 | 8080 | PHP REST API | anywhere |
 
 The ML service (5000) is internal to the Docker network and is not opened.
 
-### Ansible: run locally
+![Security Group inbound rules](docs/evidence/13-ec2-security-group.jpg)
+
+**Median API response time** (50 requests each):
+
+| Request | On the server | From a PC in Pakistan |
+|---|---|---|
+| Health check | 5 ms | 474 ms |
+| Prediction | 33 ms | 478 ms |
+
+**Known limits**
+
+- The site uses plain HTTP. Nothing listens on port 443 yet, so do not register with a real password.
+- In 3 of 7 E2E runs from the PC, one request failed with a connection timeout. The cause was not found.
+- The `deploy` job in [integration-e2e.yml](.github/workflows/integration-e2e.yml) is **not active**. It shows green
+  because it skips itself while the `EC2_HOST` secret is not set. The server was deployed by the setup script. Using the
+  job also needs SSH access from the GitHub runners, which the Security Group blocks.
+
+### Ansible
 
 [ansible/install_monitoring.yml](ansible/install_monitoring.yml) installs and verifies `net-tools` in all
-containers listed in [ansible/inventory.ini](ansible/inventory.ini). With the stack running:
+containers listed in [ansible/inventory.ini](ansible/inventory.ini). On the server:
 
 ```bash
-cd ansible
+cd ~/app/ansible
 ansible-galaxy collection install -r requirements.yml
 ansible-playbook install_monitoring.yml
 ```
 
-The first run changed each container once and the second changed none, so the playbook is
-idempotent: [Ansible output](docs/evidence/06-ansible-local.txt).
+On EC2 the first run changed each container once and the second changed none, so the playbook is
+idempotent: [EC2 output](docs/evidence/11-ec2-ansible.txt), [earlier local output](docs/evidence/06-ansible-local.txt).
+
+```
+===== RUN 1
+drp-backend-php            : ok=4    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+drp-frontend               : ok=4    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+drp-ml-service             : ok=4    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+===== RUN 2
+drp-backend-php            : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+drp-frontend               : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+drp-ml-service             : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+```
 
 ## 6. Research manuscript
 
@@ -215,7 +249,7 @@ dataset/         diabetic_data.csv, data dictionary, catalog builder
 research/        model training, results and the HbA1c-by-diagnosis analysis
 e2e/             end-to-end tests for the running stack
 ansible/         inventory.ini and install_monitoring.yml
-deploy/          EC2 setup script (not yet run on EC2)
+deploy/          EC2 setup script (user data)
 paper/           LaTeX source and compiled PDF (Journal_Manuscript.pdf)
 .github/workflows/  backend-ci.yml, frontend-ci.yml, integration-e2e.yml
 compose.yaml     three services on the drp-network bridge
