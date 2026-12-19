@@ -236,8 +236,15 @@ drp-ml-service             : ok=4    changed=0    unreachable=0    failed=0    s
 
 ## 6. Research manuscript
 
-The IEEE-format manuscript is written in Overleaf. The LaTeX source and the compiled PDF are
-in [paper/](paper/).
+**Compiled PDF: [paper/Journal_Manuscript.pdf](paper/Journal_Manuscript.pdf)** (6 pages). The LaTeX source is in
+[paper/](paper/) and was written in Overleaf.
+
+The manuscript uses the IEEE two-column template (`IEEEtran`, conference option). It has not been submitted or
+peer reviewed. To cite it:
+
+> S. Wanya, "Associated but Not Predictive: The Diagnosis-Specific Value of HbA1c Information for 30-Day
+> Readmission Prediction in Hospitalized Patients with Diabetes," unpublished manuscript, Air University,
+> Islamabad, Pakistan, 2026.
 
 ## Repository layout
 
