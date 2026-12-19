@@ -3,8 +3,8 @@
 End-to-end, multi-technology research platform for the BSSE Semester VII DevOps capstone.
 An **Angular** UI talks to a **PHP** REST API, which calls a **Python** machine-learning
 service. Everything runs in **Docker Compose**, is checked by **three GitHub Actions
-pipelines**, runs on **AWS EC2**, is configured with **Ansible**, and is described in an
-**IEEE LaTeX paper**.
+pipelines**, is configured with **Ansible**, and is described in an **IEEE LaTeX paper**.
+Deployment to **AWS EC2** is scripted but has not been run yet ([section 5](#5-aws-ec2-and-ansible)).
 
 > Research and teaching prototype. Not for clinical use. Do not enter real patient data.
 
@@ -165,7 +165,40 @@ fails the frontend pipeline, and the reverse. In the integration pipeline, `pack
 
 ## 5. AWS EC2 and Ansible
 
-_Added after deployment._
+### EC2: prepared, not deployed yet
+
+**The application is not running on EC2, so there is no live URL.** AWS account verification
+requires a payment card, which was not available. What is ready:
+
+- [deploy/ec2-setup.sh](deploy/ec2-setup.sh) sets up an Ubuntu 24.04 server (Docker, Compose, Ansible,
+  swap, `.env`) and starts the stack. Only its syntax has been checked, not a run on EC2.
+- The `deploy` job in [integration-e2e.yml](.github/workflows/integration-e2e.yml) copies the tested images to
+  the server over SSH. **It shows green in the screenshot above because it skips itself** while the
+  `EC2_HOST` secret is not set.
+
+Planned Security Group (inbound):
+
+| Port | Purpose | Source |
+|---|---|---|
+| 22 | SSH | administrator's IP only |
+| 80, 443 | Web UI | anywhere |
+| 8080 | PHP REST API | anywhere |
+
+The ML service (5000) is internal to the Docker network and is not opened.
+
+### Ansible: run locally
+
+[ansible/install_monitoring.yml](ansible/install_monitoring.yml) installs and verifies `net-tools` in all
+containers listed in [ansible/inventory.ini](ansible/inventory.ini). With the stack running:
+
+```bash
+cd ansible
+ansible-galaxy collection install -r requirements.yml
+ansible-playbook install_monitoring.yml
+```
+
+The first run changed each container once and the second changed none, so the playbook is
+idempotent: [Ansible output](docs/evidence/06-ansible-local.txt).
 
 ## 6. Research manuscript
 
@@ -182,7 +215,8 @@ dataset/         diabetic_data.csv, data dictionary, catalog builder
 research/        model training, results and the HbA1c-by-diagnosis analysis
 e2e/             end-to-end tests for the running stack
 ansible/         inventory.ini and install_monitoring.yml
-paper/           LaTeX source and compiled PDF
+deploy/          EC2 setup script (not yet run on EC2)
+paper/           LaTeX source and compiled PDF (Journal_Manuscript.pdf)
 .github/workflows/  backend-ci.yml, frontend-ci.yml, integration-e2e.yml
 compose.yaml     three services on the drp-network bridge
 .env.example     runtime settings template

@@ -38,7 +38,7 @@ Integration & 8 Python tests, 9 end-to-end tests, image packaging & 2 min 25 s \
 \end{table}
 
 \subsection{Cloud deployment}
-\todo{Add after deployment: EC2 instance type and region, Security Group ports, public address, start-up time and measured API response time.}
+The target platform is an Ubuntu server on Amazon EC2. The repository contains a setup script that installs Docker, Compose and Ansible, adds swap space, writes the public address into the runtime settings and starts the three containers. After the end-to-end gate passes, the integration pipeline can also copy the tested images to the server over SSH and restart the stack. This step is skipped while no server is configured. The planned Security Group allows only SSH (22), HTTP and HTTPS (80 and 443) and the API port (8080); the Python service is not exposed. At the time of writing, the server had not been launched because AWS account verification required a payment method that was not available. The setup script and the SSH step are therefore untested on EC2, and no cloud performance is reported.
 
 \subsection{Configuration management}
 An Ansible playbook installs and verifies the \texttt{net-tools} diagnostic package in all three running containers through the Docker connection plugin. The containers use different base images (Alpine and Debian), so the playbook selects the matching package manager. In a test on the development computer, the first run reported one change in each container and the second run reported none, which shows that the playbook is idempotent.
