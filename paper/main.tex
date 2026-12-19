@@ -1,0 +1,207 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{soul}
+\sethlcolor{yellow}
+
+% Yellow highlights mark details the author still has to fill in.
+\newcommand{\todo}[1]{\hl{[#1]}}
+
+\input{generated/numbers.tex}
+
+\begin{document}
+
+\title{Associated but Not Predictive: The Diagnosis-Specific Value of HbA1c Information for 30-Day Readmission Prediction in Hospitalized Patients with Diabetes}
+
+\author{\IEEEauthorblockN{Sohaima Wanya}
+\IEEEauthorblockA{\textit{Creative technologies} \\
+\textit{Air University}\\
+Islamabad, Pakistan \\
+wanyasohaima@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Strack et al.\ showed that the association between in-hospital HbA1c measurement and early readmission of patients with diabetes depends on the primary diagnosis. Whether HbA1c information also improves the \emph{prediction} of readmission, and whether any gain differs by diagnosis, has not been reported. We reproduced their cohort from the Diabetes 130-US Hospitals dataset (\NCohort{} patients; \ReadmitPct\% readmitted within 30 days; HbA1c measured in \TestedPct\%) and compared logistic regression and gradient-boosting models with and without the HbA1c result. Discrimination was assessed with repeated stratified cross-validation, paired bootstrap confidence intervals and a between-group heterogeneity test across nine primary-diagnosis groups. Adding HbA1c did not improve discrimination: the change in the area under the ROC curve was \LRDelta{} (95\% CI \LRLo{} to \LRHi) for logistic regression and \HGBDelta{} (\HGBLo{} to \HGBHi) for gradient boosting, with no improvement in log loss. The gain did not differ significantly between diagnosis groups (Cochran's $Q$ $p=\LRQp$ and $p=\HGBQp$). SHAP values showed that the model used HbA1c, but this attribution did not translate into better discrimination. Crude readmission rates nevertheless differed between tested and untested patients in a diagnosis-dependent way, consistent with the earlier association study. HbA1c measurement status therefore appears to be associated with readmission but adds little predictive value once routinely recorded clinical and utilisation variables are known.
+\end{abstract}
+
+\begin{IEEEkeywords}
+hospital readmission, diabetes, HbA1c, incremental predictive value, machine learning, DevOps, continuous integration, reproducibility
+\end{IEEEkeywords}
+
+\section{Introduction}
+Readmission within 30 days of discharge is costly and is used as a measure of the quality of hospital care. Hospitalized patients with diabetes are at higher risk of readmission than patients without diabetes \cite{rubin2015}, and many readmission risk models perform only modestly \cite{kansagara2011}.
+
+Glycated hemoglobin (HbA1c) reflects average blood glucose over the previous two to three months. Using records from 130 US hospitals, Strack et al.\ \cite{strack2014} found that HbA1c was measured in only 18.4\% of inpatient diabetes encounters, and that the relationship between HbA1c measurement and readmission depended on the primary diagnosis. That study asked an \emph{association} question, using multivariable logistic regression. Later studies on the same dataset have compared machine learning models for readmission prediction \cite{shang2021,emijohnson2025}, but they report overall model performance rather than the value of HbA1c information in particular.
+
+A variable can be strongly associated with an outcome and still add little to a prediction that already contains other information \cite{pencina2008,steyerberg2010}. Whether HbA1c information improves readmission prediction, and whether that improvement depends on the diagnosis, therefore remains open. To the best of our knowledge, it has not been reported for this dataset. This paper addresses that gap. Its contributions are:
+\begin{itemize}
+\item a reproduction of the Strack et al.\ cohort, with a direct test of the \emph{incremental predictive value} of HbA1c information overall and within nine primary-diagnosis groups;
+\item a comparison of two model families, with repeated cross-validation, paired bootstrap confidence intervals and a formal heterogeneity test;
+\item an analysis of SHAP attributions that shows why a feature can be used by a model without improving discrimination;
+\item a reproducible multi-technology platform (PHP, Angular and Python) with containers, decoupled and combined CI/CD pipelines and configuration management (Section~\ref{sec:devops}).
+\end{itemize}
+
+\section{Related Work}
+\subsection{HbA1c and readmission}
+Strack et al.\ \cite{strack2014} analysed about 70,000 first inpatient encounters of patients with diabetes and found that the relationship between HbA1c measurement and early readmission depended on the primary diagnosis. They concluded that more attention to diabetes care, reflected in HbA1c testing, may improve outcomes. Rubin \cite{rubin2015} reviewed risk factors for readmission in diabetes and highlighted the limited research focused on this group.
+
+\subsection{Readmission prediction on this dataset}
+Shang et al.\ \cite{shang2021} compared several classifiers on the Diabetes 130-US Hospitals data and reported that random forest had the highest AUC. Emi-Johnson and Nkrumah \cite{emijohnson2025} compared logistic regression, random forest, XGBoost and neural networks, and used SHAP to explain the best model, identifying prior admissions, medication count and admission type as important drivers. More broadly, a systematic review found that most readmission models have poor to moderate discrimination \cite{kansagara2011}.
+
+\subsection{Incremental value of a predictor}
+Adding a new marker to a prediction model should be judged by the change in performance, not by its statistical association alone \cite{pencina2008,steyerberg2010}. The TRIPOD statement recommends transparent reporting of model development and validation \cite{collins2015}. This paper applies that framework to HbA1c and readmission.
+
+\section{Materials and Methods}
+\subsection{Data and cohort}
+We used the Diabetes 130-US Hospitals dataset (1999--2008), which contains \NEncounters{} encounters from \NPatients{} patients \cite{strack2014}. Following Strack et al., we kept the first encounter of each patient and excluded patients who died or were discharged to hospice (\NExclDeath{} patients). We also removed \NExclGender{} records with an invalid gender value. The final cohort contained \NCohort{} patients, close to the 69,984 reported in the original study. The outcome was readmission within 30 days of discharge (\NReadmit{} patients, \ReadmitPct\%). Fig.~\ref{fig:design} summarises the study design.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig1_study_design.pdf}
+\caption{Study design: cohort selection, the two feature sets, model training and evaluation. Diagram made in draw.io.}
+\label{fig:design}
+\end{figure*}
+
+\subsection{Diagnosis groups and HbA1c}
+The primary diagnosis (ICD-9 code) was mapped to the groups used by Strack et al.: circulatory (390--459, 785), respiratory (460--519, 786), digestive (520--579, 787), diabetes (250.xx), injury (800--999), musculoskeletal (710--739), genitourinary (580--629, 788), neoplasms (140--239) and other. HbA1c information was the recorded result category: not measured, normal, $>$7\% or $>$8\%. It was measured for \NTested{} patients (\TestedPct\%). Table~\ref{tab:cohort} shows the cohort by diagnosis group.
+
+\begin{table}[t]
+\centering
+\caption{Cohort by primary diagnosis group, with crude 30-day readmission rates for patients with and without an HbA1c measurement}
+\label{tab:cohort}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+& & HbA1c & \multicolumn{2}{c}{Readmitted (\%)} \\
+\cmidrule(lr){4-5}
+Group & $n$ & tested (\%) & tested & not tested \\
+\midrule
+All patients & 69,970 & 18.4 & 8.4 & 9.1 \\
+Circulatory & 21,383 & 19.1 & 10.2 & 9.5 \\
+Diabetes & 5,748 & 35.9 & 7.2 & 10.2 \\
+Respiratory & 9,486 & 19.7 & 5.5 & 7.7 \\
+Digestive & 6,487 & 13.0 & 7.5 & 8.1 \\
+Injury & 4,692 & 12.3 & 7.3 & 11.3 \\
+Musculoskeletal & 4,064 & 9.9 & 9.2 & 8.3 \\
+Genitourinary & 3,440 & 15.6 & 10.1 & 8.8 \\
+Neoplasms & 2,538 & 9.7 & 10.1 & 8.9 \\
+Other & 12,132 & 18.4 & 8.4 & 9.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Features}
+The \emph{base} feature set had 44 variables: demographics (race, gender, age group); admission type, admission source and discharge disposition; eight utilisation counts (length of stay, numbers of laboratory tests, procedures, medications, outpatient, emergency and inpatient visits, and diagnoses); medical specialty (ten most frequent, plus other and missing); primary, secondary and tertiary diagnosis groups; maximum glucose serum test; medication change; any diabetes medication; and the 23 individual diabetes medications. The \emph{full} feature set added the HbA1c result. Weight and payer code were not used because most values were missing.
+
+\subsection{Models}
+Two model families were trained with scikit-learn \cite{pedregosa2011}. Logistic regression used standardised numeric variables, one-hot encoded categories (rare levels with fewer than 20 patients grouped), and L2 regularisation ($C=1$). Histogram gradient boosting, similar to LightGBM \cite{ke2017}, used native categorical handling, a learning rate of 0.05, 300 iterations and up to 31 leaves per tree. Both feature sets used identical settings, so the only difference between each pair of models was the HbA1c variable.
+
+\subsection{Evaluation}
+Each model was evaluated with stratified 5-fold cross-validation, giving an out-of-fold predicted risk for every patient. The primary outcome was the change in the area under the ROC curve (AUC) when HbA1c was added ($\Delta$AUC). It was computed overall and within each diagnosis group. Confidence intervals came from 1,000 paired bootstrap resamples of patients \cite{efron1979}. Log loss was used as a second measure, because it also reflects calibration. Cross-validation was repeated with five different random splits to check stability.
+
+Whether $\Delta$AUC varied between the nine diagnosis groups was tested with Cochran's $Q$ \cite{cochran1954}, using inverse-variance weights from the bootstrap standard errors, and summarised with $I^2$ \cite{higgins2002}. Because nine groups were tested, individual group results were interpreted with a Bonferroni-corrected threshold ($\alpha=0.05/9$).
+
+\subsection{Explainability}
+A gradient-boosting model with all features was fitted on the full cohort, and TreeSHAP values \cite{lundberg2017,lundberg2020} were computed for a random sample of 10,000 patients. For each diagnosis group we report the mean absolute SHAP value of HbA1c, its share of the total absolute SHAP value, and its rank among the 45 features.
+
+\section{Results}
+\subsection{Crude association}
+Readmission rates differed between tested and untested patients in a diagnosis-dependent way (Table~\ref{tab:cohort}). Among patients admitted mainly for diabetes, 7.2\% of tested patients were readmitted, compared with 10.2\% of untested patients. Respiratory and injury patients showed similar differences. In circulatory, musculoskeletal, genitourinary and neoplasm patients, the rate was slightly higher among tested patients. This pattern agrees with the diagnosis-dependent association reported by Strack et al.\ \cite{strack2014}.
+
+\subsection{Overall predictive value}
+Without HbA1c, the cross-validated AUC was \LRAucBase{} for logistic regression and \HGBAucBase{} for gradient boosting, within the range reported for this dataset \cite{shang2021,emijohnson2025}. Adding HbA1c changed the AUC by \LRDelta{} (95\% CI \LRLo{} to \LRHi) for logistic regression and \HGBDelta{} (\HGBLo{} to \HGBHi) for gradient boosting. Log loss did not improve (\LRLlBase{} to \LRLlFull{} and \HGBLlBase{} to \HGBLlFull). Across the five repeated cross-validations, the mean $\Delta$AUC was \LRRepMean{} (range \LRRepMin{} to \LRRepMax) for logistic regression and \HGBRepMean{} (range \HGBRepMin{} to \HGBRepMax) for gradient boosting.
+
+\subsection{Predictive value by diagnosis group}
+Fig.~\ref{fig:forest} and Table~\ref{tab:delta} show $\Delta$AUC in each diagnosis group. All differences were small, no larger than 0.01 in either direction. The largest gain was in the diabetes group for gradient boosting (+0.0064), but its confidence interval included zero. Two intervals excluded zero before correction for multiple testing: a small gain in injury patients for logistic regression (+0.0019) and a decrease in musculoskeletal patients for gradient boosting ($-$0.0100). Only the musculoskeletal decrease remained significant after Bonferroni correction (two-sided bootstrap $p\approx0.004$). There was no significant heterogeneity between groups (logistic regression $Q=\LRQ$, $p=\LRQp$, $I^2=\LRIsq\%$; gradient boosting $Q=\HGBQ$, $p=\HGBQp$, $I^2=\HGBIsq\%$).
+
+\begin{figure}[t]
+\centering
+\input{generated/forest.tex}
+\caption{Change in AUC when HbA1c information is added, by primary diagnosis group, with 95\% paired bootstrap confidence intervals.}
+\label{fig:forest}
+\end{figure}
+
+\begin{table*}[t]
+\centering
+\caption{Cross-validated AUC without HbA1c and change when HbA1c is added ($\Delta$AUC, with 95\% confidence interval), by primary diagnosis group}
+\label{tab:delta}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Logistic regression} & \multicolumn{2}{c}{Gradient boosting} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Group & AUC & $\Delta$AUC (95\% CI) & AUC & $\Delta$AUC (95\% CI) \\
+\midrule
+All patients & 0.646 & $-$0.0000 ($-$0.0007, +0.0006) & 0.652 & $-$0.0010 ($-$0.0033, +0.0015) \\
+Circulatory & 0.615 & $-$0.0008 ($-$0.0021, +0.0005) & 0.616 & $-$0.0009 ($-$0.0057, +0.0037) \\
+Diabetes & 0.672 & +0.0018 ($-$0.0008, +0.0045) & 0.679 & +0.0064 ($-$0.0009, +0.0147) \\
+Respiratory & 0.649 & +0.0003 ($-$0.0016, +0.0023) & 0.642 & $-$0.0002 ($-$0.0078, +0.0076) \\
+Digestive & 0.624 & $-$0.0003 ($-$0.0030, +0.0023) & 0.626 & $-$0.0066 ($-$0.0165, +0.0026) \\
+Injury & 0.677 & +0.0019 (+0.0005, +0.0033) & 0.689 & +0.0018 ($-$0.0067, +0.0093) \\
+Musculoskeletal & 0.722 & $-$0.0005 ($-$0.0024, +0.0015) & 0.750 & $-$0.0100 ($-$0.0169, $-$0.0026) \\
+Genitourinary & 0.600 & $-$0.0010 ($-$0.0041, +0.0019) & 0.605 & +0.0047 ($-$0.0081, +0.0176) \\
+Neoplasms & 0.594 & +0.0016 ($-$0.0015, +0.0047) & 0.611 & +0.0026 ($-$0.0131, +0.0175) \\
+Other & 0.658 & $-$0.0008 ($-$0.0023, +0.0008) & 0.664 & $-$0.0021 ($-$0.0078, +0.0032) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{SHAP attribution}
+The gradient-boosting model used HbA1c (Table~\ref{tab:shap}). Its mean absolute SHAP value was about 0.076 on the log-odds scale, 1.8\% of the total attribution, and it ranked 19th of 45 features overall. Its share ranged from 1.4\% to 2.0\% across diagnosis groups, without a clear pattern.
+
+\begin{table}[t]
+\centering
+\caption{SHAP contribution of HbA1c in the gradient-boosting model (random sample of 10,000 patients)}
+\label{tab:shap}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Group & $n$ & mean $|$SHAP$|$ & share (\%) & rank of 45 \\
+\midrule
+All patients & 10,000 & 0.076 & 1.8 & 19 \\
+Circulatory & 3,119 & 0.076 & 2.0 & 19 \\
+Diabetes & 812 & 0.071 & 1.5 & 19 \\
+Respiratory & 1,340 & 0.075 & 1.7 & 20 \\
+Digestive & 919 & 0.081 & 1.8 & 19 \\
+Injury & 684 & 0.077 & 1.7 & 20 \\
+Musculoskeletal & 544 & 0.064 & 1.4 & 22 \\
+Genitourinary & 488 & 0.075 & 1.7 & 19 \\
+Neoplasms & 336 & 0.073 & 1.6 & 21 \\
+Other & 1,758 & 0.080 & 1.8 & 18 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\input{devops_section.tex}
+\section{Discussion}
+The main finding is that HbA1c measurement status is associated with readmission but adds no useful predictive information. The crude rates reproduce the diagnosis-dependent association described by Strack et al., yet adding HbA1c changes the AUC by less than 0.002 overall in both model families, and log loss does not improve. Most information carried by HbA1c measurement status is probably already present in other variables. For example, testing practice may be linked to the admitting specialty, the primary diagnosis, diabetes medication changes and the intensity of care, all of which are in the base model.
+
+The SHAP results show that a feature can receive attribution without improving discrimination. When several variables carry overlapping information, a model can spread its use across them, so removing one costs little. SHAP describes how a fitted model uses its inputs. It does not measure the value a feature adds to the prediction \cite{lundberg2017}. Claims about a predictor's value should therefore use incremental metrics such as $\Delta$AUC, not attribution alone.
+
+Our results do not support the idea that HbA1c information helps prediction more for some diagnoses than others. The diabetes group showed the largest point estimate, which is clinically plausible, but the estimate was imprecise. The significant decrease in musculoskeletal patients with gradient boosting is most likely caused by the extra variable adding noise in a small group, rather than by a real harmful effect.
+
+These findings do not argue against measuring HbA1c in hospital. The base paper suggested that more attention to diabetes care may improve outcomes \cite{strack2014}. Our results concern only how much HbA1c information helps to \emph{predict} readmission from administrative data.
+
+\subsection{Limitations}
+The data come from US hospitals in 1999--2008 and may not reflect current practice. HbA1c was recorded only as a category, and only for 18.4\% of patients, so the analysis tests measurement status and coarse results rather than exact values. Using only the first encounter per patient avoids repeated measures but reduces the number of readmissions. The analysis is retrospective and observational, and it was not validated on an external dataset. AUC changes slowly when a single variable is added, so small but useful improvements in specific subgroups cannot be ruled out. Finally, the results describe prediction, not cause and effect.
+
+\section{Conclusion}
+In a reproduction of the Strack et al.\ cohort, HbA1c measurement status was associated with 30-day readmission in a diagnosis-dependent way, but it did not improve readmission prediction overall or in any diagnosis group once routinely recorded variables were included. Future work should test exact HbA1c values and changes over time, use external data from more recent hospital records, and assess whether HbA1c-guided care, rather than prediction, reduces readmissions.
+
+\section*{Acknowledgment}
+The author used Claude (Anthropic), an AI assistant, to help write the analysis and application code, create the figures and draft this manuscript. The author reviewed the results and the text and takes full responsibility for the content of this paper.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

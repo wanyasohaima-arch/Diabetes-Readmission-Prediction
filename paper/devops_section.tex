@@ -1,0 +1,48 @@
+\section{System Architecture, DevOps Pipeline and Reproducibility}
+\label{sec:devops}
+
+\subsection{Multi-technology architecture}
+The research model is delivered through a three-tier web application (Fig.~\ref{fig:deploy}). The user interface is an Angular 22 single-page application served by nginx. It calls a REST API written in PHP 8.4, which runs on PHP-FPM behind nginx and stores users, sessions and predictions in SQLite. The PHP tier handles registration and login, a catalog of 12 de-identified sample encounters, and the prediction history. For each prediction it checks the user's session, sends the 41 model inputs to an internal Python 3.11 service (Flask and gunicorn) that holds the scikit-learn pipeline, saves the result and returns it.
+
+The browser calls the PHP API from a different origin, so Cross-Origin Resource Sharing is restricted to a configured list of origins. The Python service has no published port and can be reached only by the PHP tier on the private container network. Passwords are stored as salted hashes, and only the SHA-256 hash of each session token is kept.
+
+The application serves a gradient-boosting model trained on all encounters (test ROC-AUC 0.68, recall 0.009 at the 0.5 cut-off), not the cross-validated models evaluated above. Its low recall is shown next to every result.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/fig2_deployment.png}
+\caption{System architecture and delivery pipeline: independent backend and frontend pipelines, the combined end-to-end quality gate, and the three containers managed by Docker Compose and Ansible. Diagram made in draw.io.}
+\label{fig:deploy}
+\end{figure*}
+
+\subsection{Containerisation}
+Each tier has its own Dockerfile. The PHP and Angular images use multi-stage builds, so development dependencies and build tools are left out of the final images. One command, \texttt{docker compose up -d --build}, builds and starts all three services on a custom bridge network \cite{merkel2014,boettiger2015}. Health checks control the start order: the PHP tier waits for the Python service, and the frontend waits for the PHP tier. Addresses, ports, allowed origins and image tags come from environment variables, so the same images can run locally and in the cloud.
+
+\subsection{Decoupled and combined CI/CD}
+Three GitHub Actions workflows check the code (Table~\ref{tab:pipelines}). The backend and frontend pipelines use path filters, so each one runs only when its own folder changes and reports failures independently. The third pipeline starts all containers with Docker Compose and runs nine end-to-end tests. They cover service health, CORS, access control, registration and login, the record catalog, prediction and history, and rejection of invalid input. Packaging and deployment depend on this job, so a failed end-to-end test blocks deployment.
+
+\begin{table}[t]
+\centering
+\caption{GitHub Actions pipelines and the duration of one successful run of each on the main branch}
+\label{tab:pipelines}
+\footnotesize
+\begin{tabular}{@{}lp{4.6cm}r@{}}
+\toprule
+Pipeline & Checks & Time \\
+\midrule
+Backend & PHP syntax, PHPStan level 6, 15 PHPUnit tests, build archive & 24 s \\
+Frontend & ESLint, type check, 6 unit tests, production build & 39 s \\
+Integration & 8 Python tests, 9 end-to-end tests, image packaging & 2 min 25 s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cloud deployment}
+\todo{Add after deployment: EC2 instance type and region, Security Group ports, public address, start-up time and measured API response time.}
+
+\subsection{Configuration management}
+An Ansible playbook installs and verifies the \texttt{net-tools} diagnostic package in all three running containers through the Docker connection plugin. The containers use different base images (Alpine and Debian), so the playbook selects the matching package manager. In a test on the development computer, the first run reported one change in each container and the second run reported none, which shows that the playbook is idempotent.
+
+\subsection{Reproducibility}
+The HbA1c analysis is a single script with fixed random seeds. It ran in about 17 minutes on a laptop and writes the results from which the tables in this paper were generated. The code, the dataset with a data dictionary, the workflows and the Ansible files are available at \url{https://github.com/wanyasohaima-arch/Diabetes-Readmission-Prediction}. PHP and JavaScript dependencies are fixed by lock files and the direct Python dependencies by exact versions, but base images use version tags rather than digests, so later builds may differ slightly. A passing pipeline shows that the software builds and behaves as tested. It does not show that the model is accurate or ready for clinical use.
+
